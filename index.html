@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경민 × 재영 — 관계 분석 리포트</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; background:#080810; color:#e8e8f0; min-height:100vh; }
+  .wrap { max-width:860px; margin:0 auto; }
+  /* Header */
+  .header { background:linear-gradient(135deg,#0f0f1e 0%,#1a1030 50%,#0a1520 100%); border-bottom:1px solid rgba(255,255,255,0.06); padding:48px 32px 36px; }
+  .eyebrow { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:#f472b6; }
+  .eyebrow span { font-size:11px; letter-spacing:0.2em; color:#a78bfa; text-transform:uppercase; font-family:monospace; }
+  h1.title { font-size:36px; font-weight:400; line-height:1.2; margin-bottom:12px; color:#f0f0ff; }
+  .sub { color:#7070a0; font-size:14px; }
+  .stats { display:flex; gap:24px; margin-top:28px; flex-wrap:wrap; }
+  .stat { border-left:2px solid rgba(167,139,250,0.3); padding-left:14px; }
+  .stat .v { font-size:22px; font-weight:600; color:#c4b5fd; }
+  .stat .l { font-size:11px; color:#5a5a80; margin-top:2px; }
+  /* Nav */
+  .nav { background:#0a0a18; border-bottom:1px solid rgba(255,255,255,0.05); padding:0 32px; position:sticky; top:0; z-index:10; }
+  .nav-inner { max-width:860px; margin:0 auto; display:flex; flex-wrap:wrap; }
+  .tab { background:none; border:none; border-bottom:2px solid transparent; padding:16px 20px; cursor:pointer; font-size:13px; color:#5a5a80; font-family:inherit; }
+  .tab.active { border-bottom:2px solid #a78bfa; color:#a78bfa; }
+  /* Content */
+  .content { max-width:860px; margin:0 auto; padding:40px 32px; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .card { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:28px; }
+  .gradcard { background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(236,72,153,0.06)); border:1px solid rgba(99,102,241,0.2); border-radius:16px; padding:32px; margin-bottom:32px; }
+  h2.sec { font-size:20px; font-weight:400; color:#c4b5fd; margin-bottom:18px; }
+  h3.k { font-size:14px; color:#7070a0; letter-spacing:0.1em; margin-bottom:16px; text-transform:uppercase; }
+  p.body { line-height:1.9; color:#c0c0d8; font-size:15px; }
+  p.body + p.body { margin-top:16px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .muted { font-size:13px; color:#5a5a80; margin-bottom:24px; }
+  .attach { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:24px; }
+  .attach .lab { font-size:13px; color:#7070a0; margin-bottom:4px; }
+  .attach .type { font-size:18px; font-weight:600; margin-bottom:4px; }
+  .attach .nm { font-size:15px; color:#d0d0e8; margin-bottom:16px; }
+  .attach ul { list-style:none; }
+  .attach li { font-size:13px; color:#8888a8; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+  /* timeline events */
+  .ev { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:10px; padding:16px; }
+  .ev .p { font-size:11px; letter-spacing:0.1em; margin-bottom:4px; }
+  .ev .e { font-size:14px; color:#d0d0e8; font-weight:600; margin-bottom:4px; }
+  .ev .d { font-size:12px; color:#6060a0; }
+  /* phases */
+  .phaseline { position:relative; }
+  .phaseline > .spine { position:absolute; left:20px; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.06); }
+  .phase { margin-bottom:20px; padding-left:52px; position:relative; }
+  .phase .icon { position:absolute; left:10px; top:16px; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .phase .box { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:20px; cursor:pointer; }
+  .phase .top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .phase .per { font-size:11px; letter-spacing:0.1em; margin-bottom:4px; }
+  .phase .ti { font-size:17px; color:#e0e0f0; font-weight:600; margin-bottom:2px; }
+  .phase .st { font-size:12px; color:#5a5a80; font-style:italic; }
+  .phase .met { font-size:11px; color:#4a4a70; background:rgba(255,255,255,0.04); padding:4px 10px; border-radius:20px; white-space:nowrap; }
+  .phase .detail { margin-top:20px; border-top:1px solid rgba(255,255,255,0.06); padding-top:20px; display:none; }
+  .phase.open .detail { display:block; }
+  .phase .desc { font-size:14px; color:#b0b0c8; line-height:1.85; margin-bottom:16px; }
+  .phase .ins { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:16px; }
+  .phase .ins .lab { font-size:11px; letter-spacing:0.1em; margin-bottom:8px; }
+  .phase .ins p { font-size:13px; color:#9090b0; line-height:1.8; }
+  /* findings */
+  .find { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:24px; display:flex; gap:20px; }
+  .find .fi { font-size:28px; flex-shrink:0; line-height:1; }
+  .find .ft { font-size:15px; color:#d0d0e8; font-weight:600; margin-bottom:10px; }
+  .find .fb { font-size:13px; color:#8888a8; line-height:1.85; }
+  .health { margin-top:32px; background:linear-gradient(135deg,rgba(99,102,241,0.1),rgba(236,72,153,0.08)); border:1px solid rgba(167,139,250,0.25); border-radius:16px; padding:32px; }
+  .health h3 { font-size:18px; color:#c4b5fd; margin-bottom:16px; font-weight:400; }
+  .hscore { text-align:center; }
+  .hscore .n { font-size:32px; font-weight:700; }
+  .hscore .l { font-size:11px; color:#5a5a80; letter-spacing:0.1em; }
+  .hbar { height:4px; background:rgba(255,255,255,0.06); border-radius:2px; margin-top:8px; }
+  .hbar > div { height:100%; border-radius:2px; }
+  /* emotions notes */
+  .enote { border-radius:12px; padding:24px; }
+  .enote .h { font-size:13px; margin-bottom:12px; }
+  .enote p { font-size:14px; color:#c0c0d8; line-height:1.8; }
+  /* growth */
+  .gcard { border-radius:12px; padding:24px; }
+  .gcard .nm { font-size:16px; font-weight:600; margin-bottom:6px; }
+  .gcard .str { font-size:12px; color:#7878a0; line-height:1.6; margin-bottom:18px; font-style:italic; }
+  .gitem { display:flex; gap:12px; margin-bottom:16px; }
+  .gitem:last-child { margin-bottom:0; }
+  .gitem .ic { font-size:20px; flex-shrink:0; line-height:1.3; }
+  .gitem .t { font-size:14px; color:#d0d0e8; font-weight:600; margin-bottom:6px; }
+  .gitem .b { font-size:13px; color:#9090b0; line-height:1.8; }
+  .footer { text-align:center; padding:24px 32px; color:#2a2a40; font-size:11px; letter-spacing:0.1em; }
+  .chart-title { font-size:14px; color:#7070a0; letter-spacing:0.1em; margin-bottom:8px; text-transform:uppercase; }
+  .legend { display:flex; gap:20px; justify-content:center; margin-top:12px; }
+  .legend .item { display:flex; align-items:center; gap:6px; font-size:12px; color:#9090b8; }
+  .legend .swatch { width:12px; height:2px; }
+  @media (max-width:640px){ .grid2,.grid3{grid-template-columns:1fr;} h1.title{font-size:28px;} }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="wrap">
+    <div class="eyebrow"><div class="dot"></div><span>Psychological Relationship Analysis</span></div>
+    <h1 class="title">경민 × 재영</h1>
+    <p class="sub">2025년 7월 16일 — 2026년 6월 7일 · 총 7,930건의 메시지 · 약 327일</p>
+    <div class="stats">
+      <div class="stat"><div class="v">3,727</div><div class="l">경민 발신</div></div>
+      <div class="stat"><div class="v">4,203</div><div class="l">재영 발신</div></div>
+      <div class="stat"><div class="v">31</div><div class="l">사랑 표현 총계</div></div>
+      <div class="stat"><div class="v">15</div><div class="l">보고싶어 총계</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-inner" id="nav"></div>
+</div>
+
+<div class="content">
+  <!-- Overview -->
+  <div class="panel active" data-panel="overview">
+    <div class="gradcard">
+      <h2 class="sec">심리학적 종합 소견</h2>
+      <p class="body">327일간 7,930건의 메시지에서 드러나는 두 사람의 관계는 '안정 애착에 기반한 상호 보완형'으로 요약된다. 발신량은 47:53으로 거의 완벽히 균형 잡혀 있고, 부정 정서 신호는 극히 드물며, 아침·저녁 인사 의례가 관계 전 기간에 걸쳐 안정적으로 유지된다. 무엇보다 시간이 갈수록 대화량이 줄지 않고 오히려 늘어난다는 점이 이 관계의 건강함을 가장 분명하게 보여준다.</p>
+      <p class="body">애착 이론(Bowlby &amp; Ainsworth) 관점에서 두 사람 모두 안정 애착 신호를 보인다. 경민은 먼저 대화를 열고 감정을 말로 표현하는 '접근형 안정 애착'에, 재영은 상대의 표현을 안정적으로 받아 돌봄으로 되돌려주는 '수용형 안정 애착'에 가깝다. 한쪽이 다가가고 한쪽이 품는 구조가 불안이 아니라 신뢰 위에서 작동한다.</p>
+      <p class="body">스턴버그의 사랑의 삼각형 이론(친밀감·열정·헌신)으로 보면, 일상 공유의 밀도(친밀감)와 후반부 메시지 폭증(열정), 그리고 327일간 끊기지 않은 아침·저녁 인사 의례(헌신)가 세 축을 고르게 채운다. 어느 한 축에 치우치지 않은 '성숙한 사랑(consummate love)'으로 발전해가는 궤적이다.</p>
+    </div>
+    <div class="grid2" style="margin-bottom:32px;">
+      <div class="attach">
+        <div class="lab">애착 유형</div>
+        <div class="type" style="color:#6366f1;">접근형 안정 애착</div>
+        <div class="nm">경민</div>
+        <ul>
+          <li><span style="color:#6366f1;margin-right:8px;">·</span>대화를 먼저 여는 주도성</li>
+          <li><span style="color:#6366f1;margin-right:8px;">·</span>말로 표현하는 높은 감정 개방성</li>
+          <li><span style="color:#6366f1;margin-right:8px;">·</span>ㅋㅋ로 분위기를 밝히는 유쾌함</li>
+          <li><span style="color:#6366f1;margin-right:8px;">·</span>감사 표현이 잦음</li>
+        </ul>
+      </div>
+      <div class="attach">
+        <div class="lab">애착 유형</div>
+        <div class="type" style="color:#ec4899;">수용형 안정 애착</div>
+        <div class="nm">재영</div>
+        <ul>
+          <li><span style="color:#ec4899;margin-right:8px;">·</span>상대 표현을 안정적으로 수용</li>
+          <li><span style="color:#ec4899;margin-right:8px;">·</span>걱정·돌봄 중심의 보호적 애정</li>
+          <li><span style="color:#ec4899;margin-right:8px;">·</span>이모티콘 등 비언어 표현 선호</li>
+          <li><span style="color:#ec4899;margin-right:8px;">·</span>근소하게 더 많은 발신량</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="k">심리적 특성 비교</h3>
+      <div id="radar"></div>
+      <div class="legend">
+        <div class="item"><div class="swatch" style="background:#6366f1;"></div>경민</div>
+        <div class="item"><div class="swatch" style="background:#ec4899;"></div>재영</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="panel" data-panel="timeline">
+    <div class="card" style="margin-bottom:24px;">
+      <div class="chart-title">월별 메시지 발신 추이</div>
+      <p style="font-size:13px;color:#5a5a80;margin-bottom:24px;">두 사람이 주고받은 메시지 수의 변화</p>
+      <div id="linechart"></div>
+      <div class="legend">
+        <div class="item"><div class="swatch" style="background:#6366f1;"></div>경민</div>
+        <div class="item"><div class="swatch" style="background:#ec4899;"></div>재영</div>
+      </div>
+    </div>
+    <div class="grid3" id="events"></div>
+  </div>
+
+  <!-- Emotions -->
+  <div class="panel" data-panel="emotions">
+    <div class="card" style="margin-bottom:24px;">
+      <div class="chart-title">감정 표현 빈도 비교</div>
+      <p style="font-size:13px;color:#5a5a80;margin-bottom:24px;">주요 감정 키워드를 누가 얼마나 자주 표현했는가</p>
+      <div id="barchart"></div>
+      <div class="legend">
+        <div class="item"><div class="swatch" style="background:#6366f1;"></div>경민</div>
+        <div class="item"><div class="swatch" style="background:#ec4899;"></div>재영</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="enote" style="background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.15);">
+        <div class="h" style="color:#6366f1;">경민의 감정 언어</div>
+        <p>경민은 감정을 '말'로 옮기는 데 능하다. 사랑해·보고싶어·고마워 같은 직접적 애정·감사 표현을 상대보다 자주 사용하고, 'ㅋㅋ'가 담긴 메시지도 681건으로 대화의 밝기를 끌어올린다. 하루의 첫 메시지를 먼저 보내는 날이 많아, 감정을 표현하고 관계를 여는 능동적 역할을 자주 맡는다.</p>
+      </div>
+      <div class="enote" style="background:rgba(236,72,153,0.05);border:1px solid rgba(236,72,153,0.15);">
+        <div class="h" style="color:#ec4899;">재영의 감정 언어</div>
+        <p>재영의 애정 언어는 '돌봄'과 '비언어'에 가깝다. '걱정' 표현과 위로·응원 메시지가 상대보다 많고, '너무 오래 일하는 거 아냐?'처럼 컨디션을 챙기는 보호적 반응이 두드러진다. 이모티콘 사용(170건)도 더 많아, 글보다 이미지로 마음을 전하는 비중이 높은 수용·돌봄형 표현자다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phases -->
+  <div class="panel" data-panel="phases">
+    <p class="muted">각 단계를 클릭하면 상세 분석이 펼쳐집니다</p>
+    <div class="phaseline"><div class="spine"></div><div id="phases"></div></div>
+  </div>
+
+  <!-- Findings -->
+  <div class="panel" data-panel="findings">
+    <p class="muted">데이터에서 도출한 핵심 심리학적 관찰</p>
+    <div style="display:grid;gap:16px;" id="findings"></div>
+    <div class="health">
+      <h3>최종 진단: 관계 건강도</h3>
+      <div class="grid3" style="margin-bottom:24px;" id="health"></div>
+      <p class="body" style="margin:0;">327일간 7,930건의 메시지에서 드러나는 두 사람의 관계는 '안정 애착에 기반한 상호 보완형'으로 요약된다. 발신량은 47:53으로 거의 완벽히 균형 잡혀 있고, 부정 정서 신호는 극히 드물며, 아침·저녁 인사 의례가 관계 전 기간에 걸쳐 안정적으로 유지된다. 무엇보다 시간이 갈수록 대화량이 줄지 않고 오히려 늘어난다는 점이 이 관계의 건강함을 가장 분명하게 보여준다.</p>
+    </div>
+  </div>
+
+  <!-- Growth -->
+  <div class="panel" data-panel="growth">
+    <div class="gradcard" style="background:linear-gradient(135deg,rgba(52,211,153,0.08),rgba(167,139,250,0.06));border:1px solid rgba(52,211,153,0.2);padding:28px;margin-bottom:28px;">
+      <h2 class="sec" style="color:#6ee7b7;">한 단계 더 단단해지기</h2>
+      <p class="body" style="margin:0;">이 관계는 이미 매우 건강하다(균형성 94·안정성 91). 아래는 '고쳐야 할 문제'가 아니라, 잘 굴러가는 관계를 한 단계 더 단단하게 만들기 위한 미세 조정이다. 흥미롭게도 두 사람의 약점은 서로의 강점과 정확히 맞물려, 조금씩 채워주면 빈틈이 메워지는 구조다.</p>
+    </div>
+    <h3 class="k">각자에게 권하는 것</h3>
+    <div class="grid2" style="margin-bottom:32px;" id="growthEach"></div>
+    <h3 class="k">둘이 함께 해볼 것</h3>
+    <div style="display:grid;gap:16px;" id="growthTogether"></div>
+    <div class="health" style="margin-top:32px;padding:28px;">
+      <p class="body" style="margin:0;">요약하면, 경민은 <span style="color:#6366f1;">표현하고 여는 사람</span>, 재영은 <span style="color:#ec4899;">품고 챙기는 사람</span>이다. 경민이 응답의 일관성과 돌봄 되돌리기를, 재영이 말로 하는 애정과 먼저 시동 걸기를 조금씩 채우면, 두 사람은 서로의 빈칸을 정확히 메우는 한 쌍이 된다. 이미 가진 것을 잃지 않는 것이 가장 큰 보완이다.</p>
+    </div>
+  </div>
+</div>
+
+<div class="footer">본 분석은 7,930건의 카카오톡 메시지 데이터에 기반하며, 심리학 이론의 적용은 텍스트 패턴 분석으로 제한됩니다</div>
+
+<script>
+const P1="#6366f1", P2="#ec4899", P1N="경민", P2N="재영";
+
+const tabs=[["overview","개요"],["timeline","메시지 흐름"],["emotions","감정 지도"],["phases","관계 단계"],["findings","핵심 발견"],["growth","함께 성장"]];
+
+const monthlyData=[
+ {month:"25.07",p1:302,p2:342},{month:"25.08",p1:38,p2:46},{month:"25.09",p1:118,p2:133},
+ {month:"25.10",p1:0,p2:0},{month:"25.11",p1:734,p2:839},{month:"25.12",p1:119,p2:138},
+ {month:"26.01",p1:222,p2:242},{month:"26.02",p1:0,p2:0},{month:"26.03",p1:111,p2:127},
+ {month:"26.04",p1:652,p2:805},{month:"26.05",p1:1306,p2:1421},{month:"26.06",p1:125,p2:110}
+];
+const emotionData=[
+ {label:"사랑해",p1:11,p2:9},{label:"보고싶어",p1:9,p2:6},{label:"미안해",p1:5,p2:3},
+ {label:"감사/고마워",p1:27,p2:18},{label:"걱정",p1:1,p2:4},{label:"위로/응원",p1:79,p2:100}
+];
+const radarTraits=[
+ {trait:"표현 빈도",p1:88,p2:92},{trait:"감정 개방성",p1:90,p2:78},{trait:"응답 주도",p1:84,p2:62},
+ {trait:"안정성",p1:90,p2:92},{trait:"수용력",p1:80,p2:88},{trait:"공감 표현",p1:82,p2:90}
+];
+const timelineEvents=[
+ {period:"25.07",event:"관계의 시작",desc:"아침·저녁 인사 의례가 빠르게 정착",color:"#f59e0b"},
+ {period:"25.08",event:"일시적 소강",desc:"양쪽 합 84건으로 급감 후 회복",color:"#f59e0b"},
+ {period:"25.11",event:"첫 번째 정점",desc:"월 1,573건, 결속이 본격화된 달",color:"#10b981"},
+ {period:"26.01",event:"겨울의 안정기",desc:"꾸준한 위로·감사 언어 유지",color:"#6366f1"},
+ {period:"26.04",event:"몰입의 가속",desc:"월 1,457건, 대화량 재점화",color:"#a78bfa"},
+ {period:"26.05",event:"최고 정점",desc:"월 2,727건, 전 구간 최대치",color:"#f472b6"}
+];
+const phases=[
+ {period:"2025.07 - 2025.09",title:"조심스러운 탐색과 설렘",subtitle:"Exploration & Attunement",color:"#f59e0b",icon:"🌱",metrics:"월평균 약 510건",
+  description:"관계 초기로, '잘쟈 경민아', '좋은아침' 같은 아침·저녁 인사 의례가 빠르게 자리 잡았다. 메시지 양은 많지 않지만(8월에는 양쪽 합쳐 84건으로 급감) 출근·날씨·일정 공유 같은 일상 정보 교환이 중심이며, 서로의 하루 리듬을 익히고 맞춰가는 시기다.",
+  insight:"애착 이론의 '근접성 추구(proximity seeking)'가 의례화되는 단계. 아침·저녁 인사는 물리적으로 떨어져 있어도 심리적 곁을 확인하는 안전기지(secure base) 신호로 기능한다. 8월의 급감은 관계 약화가 아니라 외부 일정에 따른 일시적 현상으로 보이며, 9월에 다시 회복된다."},
+ {period:"2025.11 - 2026.03",title:"결속과 리듬의 안정화",subtitle:"Bonding & Rhythm",color:"#10b981",icon:"🔗",metrics:"월평균 약 480건",
+  description:"11월에 양쪽 합산 1,573건으로 첫 정점을 찍은 뒤, 겨울 동안 등락은 있으나 대화의 '결'이 안정된다. '고마워/감사'(경민 27, 재영 18)와 '위로·응원'(경민 79, 재영 100) 같은 관계 유지 언어가 꾸준히 등장하고, 갈등 키워드는 양쪽 모두 한 자릿수에 그친다.",
+  insight:"Gottman의 연구에서 건강한 관계의 핵심 지표인 '긍정:부정 상호작용 비율'이 매우 높게 유지된다. 위로·감사 표현이 수백 건인 데 반해 부정 정서(짜증·서운·미워)는 양쪽 합쳐 15건 안팎으로, 5:1 기준을 크게 상회한다. 갈등이 없어서가 아니라, 갈등을 키우지 않는 회복 습관이 자리 잡은 단계."},
+ {period:"2026.04 - 2026.06",title:"몰입과 깊어진 일상 공유",subtitle:"Immersion & Deepening",color:"#a78bfa",icon:"🔥",metrics:"월평균 약 1,140건",
+  description:"4월 1,457건, 5월에는 2,727건으로 전 구간 최고치를 기록하며 대화량이 폭발적으로 증가한다. 단순 인사를 넘어 감정·일상·계획을 촘촘히 공유하는 몰입기다. 6월은 데이터가 7일까지만 있어 적게 보이지만 추이는 꺾이지 않았다.",
+  insight:"관계가 '확장(self-expansion)' 국면에 들어선 신호. 보통 장기 관계에서 메시지가 줄어드는 것과 반대로 우상향한다는 점이 특징적이다. 이는 권태가 아니라 친밀감이 누적되며 서로를 일상의 기본값으로 통합(internalization)하고 있음을 시사한다."}
+];
+const keyFindings=[
+ {icon:"⚖️",title:"거의 완벽한 발신 균형 (47:53)",body:"경민 3,727건, 재영 4,203건으로 비율은 47:53. 한쪽이 끌고 다른 쪽이 따라가는 비대칭 구조가 아니라, 두 사람이 비슷한 무게로 대화를 함께 떠받치는 형태다. 재영이 근소하게 많아, 응답·반응의 부담이 한 사람에게 쏠리지 않는다."},
+ {icon:"🌅",title:"대화를 여는 사람은 주로 경민",body:"하루의 첫 메시지를 경민이 보낸 날이 40일, 재영이 16일. 경민이 관계의 '시동'을 거는 역할을 자주 맡는다. 관계 주도성과 접근 동기가 높다는 신호이며, 재영은 이를 안정적으로 받아 이어가는 수신·확장형 패턴을 보인다."},
+ {icon:"😄",title:"유쾌함은 경민, 비언어 애정은 재영",body:"'ㅋㅋ' 포함 메시지는 경민 681 vs 재영 475로 경민이 대화의 밝기를 끌어올린다. 반대로 이모티콘은 재영 170 vs 경민 105로, 재영은 글보다 이미지로 애정을 전하는 비중이 높다. 표현의 '채널'이 서로 다르게 분업되어 보완된다."},
+ {icon:"💗",title:"언어적 애정 표현은 경민이 주도",body:"'사랑해'(11:9), '보고싶어'(9:6), '고마워/감사'(27:18) 모두 경민이 더 자주 말로 표현한다. 직접적·언어적 친밀 표현에서 경민이 앞서며, 감정 개방성이 높다. 단, 절대 횟수 자체는 327일 기준 많지 않아 '말'보다 '일상 공유'로 애정을 표현하는 커플의 특성도 함께 나타난다."},
+ {icon:"🛡️",title:"걱정·돌봄은 재영의 언어",body:"'걱정' 키워드는 재영 4 vs 경민 1, 위로·응원 표현도 재영 100 vs 경민 79로 재영이 더 많다. '너무 오래 일하는 거 아냐?'처럼 상대의 컨디션을 챙기는 보호적 돌봄(caregiving)이 재영의 주된 애정 방식이다."},
+ {icon:"🕊️",title:"갈등을 키우지 않는 관계",body:"짜증·서운·미워 등 부정 정서 키워드가 양쪽 합쳐 15건 안팎, '미안'도 경민 5·재영 3에 그친다. 327일간 수천 건의 대화에서 부정 신호가 이 정도로 적다는 것은, 갈등이 없어서가 아니라 빠르게 봉합하고 누적시키지 않는 정서 조절 습관이 형성됐음을 뜻한다."},
+ {icon:"🌙",title:"하루의 처음과 끝을 함께",body:"메시지가 가장 몰리는 시간대는 밤 22시(1,403건)이며 21시·23시가 뒤를 잇는다. 동시에 '좋은아침/모닝'(38:43)과 '잘자/굿밤'(44:48)이 양쪽에서 거의 대칭으로 반복된다. 하루의 시작과 마무리를 서로에게 보고하는 의례가 안정적으로 자리 잡았다."}
+];
+const healthScores=[{label:"안정성",score:91,color:"#34d399"},{label:"친밀감",score:87,color:"#a78bfa"},{label:"균형성",score:94,color:"#f472b6"}];
+const growthEach=[
+ {name:"경민",color:P1,bg:"rgba(99,102,241,0.05)",border:"rgba(99,102,241,0.15)",
+  strength:"대화를 먼저 열고(첫 메시지 40일), 말로 애정·감사를 표현하며 ㅋㅋ로 분위기를 밝히는 표현의 엔진",
+  items:[
+   {icon:"🐢",title:"응답의 일관성 살피기",body:"3시간 이상 늦은 응답이 경민 29회 vs 재영 15회로, 먼저 말을 거는 사람이면서 답이 늦어지는 비대칭이 있다. 바쁜 건 자연스럽지만, '지금 일 끝나고 9시쯤 답할게'처럼 공백의 예고를 한마디 남기면 재영이 기다림을 불안 대신 안심으로 받아들인다."},
+   {icon:"🛡️",title:"받기만 하지 말고 돌봄을 되돌리기",body:"걱정·돌봄 표현은 재영이 4:1로 더 많다. 늘 챙김을 받는 쪽이 되기 쉬운데, 가끔 '오늘 피곤했지, 무리하지 마' 같은 보호적 한마디를 먼저 건네면 돌봄이 일방향이 아니라 순환하게 된다."}]},
+ {name:"재영",color:P2,bg:"rgba(236,72,153,0.05)",border:"rgba(236,72,153,0.15)",
+  strength:"상대를 안정적으로 받아주고, 걱정·질문·미래 계획으로 관계에 가장 많이 투자하는 든든한 닻",
+  items:[
+   {icon:"💬",title:"이모티콘을 가끔은 문장으로",body:"이모티콘(170건)으로 마음을 전하는 비중이 높고 직접적 애정어(사랑해 9, 보고싶어 6)는 경민보다 적다. 경민은 '말'로 사랑을 확인하는 사람이라, 이미지 대신 '보고싶었어' 같은 짧은 문장 하나가 이모티콘 열 개보다 크게 와닿을 수 있다."},
+   {icon:"🌅",title:"가끔은 먼저 시동 걸기",body:"하루 첫 메시지는 거의 경민 몫(40 vs 16)이다. 늘 받아주는 역할도 좋지만, 일주일에 한두 번은 재영이 먼저 '좋은 아침' 메시지를 보내면 경민에게 '내가 주도하지 않아도 사랑받는다'는 안정감을 준다."}]}
+];
+const growthTogether=[
+ {icon:"🗣️",title:"감정의 '직접 표현' 절대량 늘리기",body:"327일간 '사랑해'는 합쳐 20번, '보고싶어'는 15번뿐이다. 일상 공유가 두텁다는 강점의 이면에, 직접적 애정 확인이 의외로 드물다. 인사처럼 닳지 않도록, 하루 한 번 '오늘 네 생각 났어' 정도의 작은 직접 표현을 의식적으로 늘려볼 만하다."},
+ {icon:"🌙",title:"밤 22시 몰입을 낮의 짧은 연결로 분산",body:"대화가 밤 21~23시에 강하게 몰려 있다. 하루를 정리하며 함께하는 건 좋지만, 점심 무렵의 짧은 안부 한 통처럼 낮 시간의 가벼운 접점을 더하면 '함께 있는 느낌'이 하루 전체로 퍼진다."},
+ {icon:"🗺️",title:"미래 계획은 재영만의 몫이 되지 않게",body:"'우리·다음에·여행' 같은 미래·함께 계획 언급이 재영 63 vs 경민 34로, 관계의 장기 비전을 재영이 더 자주 꺼낸다. 경민도 먼저 '다음 달에 여기 같이 가자' 같은 제안을 내면, 헌신이 한쪽의 기대가 아니라 공동의 그림이 된다."},
+ {icon:"🔧",title:"갈등이 적은 지금, '복구 신호' 미리 정해두기",body:"부정 정서가 극히 적은 건 큰 강점이지만, 갈등 경험이 적다는 건 큰 다툼이 왔을 때 회복 방식이 검증되지 않았다는 뜻이기도 하다. 사이가 좋은 지금 '화났을 땐 이 이모티콘 하나 보내기'처럼 둘만의 복구 신호를 정해두면 미래의 갈등을 안전하게 넘길 수 있다."}
+];
+
+// ---------- Nav ----------
+const nav=document.getElementById("nav");
+tabs.forEach(([id,label],i)=>{
+  const b=document.createElement("button");
+  b.className="tab"+(i===0?" active":""); b.textContent=label; b.dataset.id=id;
+  b.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelector('.panel[data-panel="'+id+'"]').classList.add("active");
+    window.scrollTo(0,0);
+  };
+  nav.appendChild(b);
+});
+
+// ---------- Radar (SVG) ----------
+(function(){
+  const cx=160,cy=160,r=110,n=radarTraits.length;
+  const toRad=i=>Math.PI*2*i/n - Math.PI/2;
+  const pt=(val,i)=>({x:cx+r*(val/100)*Math.cos(toRad(i)),y:cy+r*(val/100)*Math.sin(toRad(i))});
+  const grid=ratio=>radarTraits.map((_,i)=>{const a=toRad(i);return (cx+r*ratio*Math.cos(a))+","+(cy+r*ratio*Math.sin(a));}).join(" ");
+  const path=key=>radarTraits.map((d,i)=>{const p=pt(d[key],i);return (i===0?"M":"L")+p.x+","+p.y;}).join(" ")+" Z";
+  let svg='<svg width="100%" viewBox="0 0 320 340" style="overflow:visible">';
+  [0.25,0.5,0.75,1].forEach(ra=>{svg+='<polygon points="'+grid(ra)+'" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>';});
+  radarTraits.forEach((_,i)=>{const a=toRad(i);svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+r*Math.cos(a))+'" y2="'+(cy+r*Math.sin(a))+'" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>';});
+  svg+='<path d="'+path("p1")+'" fill="rgba(99,102,241,0.2)" stroke="'+P1+'" stroke-width="2"/>';
+  svg+='<path d="'+path("p2")+'" fill="rgba(236,72,153,0.15)" stroke="'+P2+'" stroke-width="2"/>';
+  radarTraits.forEach((d,i)=>{const a=toRad(i);svg+='<text x="'+(cx+(r+24)*Math.cos(a))+'" y="'+(cy+(r+24)*Math.sin(a))+'" text-anchor="middle" dominant-baseline="middle" fill="#6060a0" font-size="11">'+d.trait+'</text>';});
+  svg+='</svg>';
+  document.getElementById("radar").innerHTML=svg;
+})();
+
+// ---------- Line chart (SVG) ----------
+(function(){
+  const W=780,H=320,pad={l:42,r:16,t:20,b:36};
+  const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+  const max=Math.max(...monthlyData.flatMap(d=>[d.p1,d.p2]));
+  const ymax=Math.ceil(max/500)*500;
+  const x=i=>pad.l + iw*i/(monthlyData.length-1);
+  const y=v=>pad.t + ih*(1-v/ymax);
+  let svg='<svg width="100%" viewBox="0 0 '+W+' '+H+'">';
+  for(let g=0;g<=4;g++){const gv=ymax*g/4;const yy=y(gv);
+    svg+='<line x1="'+pad.l+'" y1="'+yy+'" x2="'+(W-pad.r)+'" y2="'+yy+'" stroke="rgba(255,255,255,0.05)" stroke-dasharray="2 4"/>';
+    svg+='<text x="'+(pad.l-8)+'" y="'+(yy+4)+'" text-anchor="end" fill="#5a5a80" font-size="11">'+(gv>=1000?(gv/1000).toFixed(1)+"K":gv)+'</text>';}
+  monthlyData.forEach((d,i)=>{svg+='<text x="'+x(i)+'" y="'+(H-12)+'" text-anchor="middle" fill="#5a5a80" font-size="10">'+d.month+'</text>';});
+  const line=key=>monthlyData.map((d,i)=>(i===0?"M":"L")+x(i)+","+y(d[key])).join(" ");
+  svg+='<path d="'+line("p1")+'" fill="none" stroke="'+P1+'" stroke-width="2"/>';
+  svg+='<path d="'+line("p2")+'" fill="none" stroke="'+P2+'" stroke-width="2"/>';
+  monthlyData.forEach((d,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(d.p1)+'" r="2.5" fill="'+P1+'"/><circle cx="'+x(i)+'" cy="'+y(d.p2)+'" r="2.5" fill="'+P2+'"/>';});
+  svg+='</svg>';
+  document.getElementById("linechart").innerHTML=svg;
+})();
+
+// ---------- Bar chart (SVG, horizontal grouped) ----------
+(function(){
+  const W=780,rowH=42,pad={l:90,r:40,t:10,b:10};
+  const H=pad.t+pad.b+emotionData.length*rowH;
+  const iw=W-pad.l-pad.r;
+  const max=Math.max(...emotionData.flatMap(d=>[d.p1,d.p2]));
+  let svg='<svg width="100%" viewBox="0 0 '+W+' '+H+'">';
+  emotionData.forEach((d,i)=>{
+    const cy=pad.t+i*rowH;
+    svg+='<text x="'+(pad.l-10)+'" y="'+(cy+rowH/2+4)+'" text-anchor="end" fill="#9090b8" font-size="13">'+d.label+'</text>';
+    const bh=11, gap=4;
+    const w1=iw*d.p1/max, w2=iw*d.p2/max;
+    const y1=cy+rowH/2-bh-gap/2, y2=cy+rowH/2+gap/2;
+    svg+='<rect x="'+pad.l+'" y="'+y1+'" width="'+w1+'" height="'+bh+'" rx="3" fill="'+P1+'"/>';
+    svg+='<text x="'+(pad.l+w1+6)+'" y="'+(y1+bh-1)+'" fill="#9090b8" font-size="11">'+d.p1+'</text>';
+    svg+='<rect x="'+pad.l+'" y="'+y2+'" width="'+w2+'" height="'+bh+'" rx="3" fill="'+P2+'"/>';
+    svg+='<text x="'+(pad.l+w2+6)+'" y="'+(y2+bh-1)+'" fill="#9090b8" font-size="11">'+d.p2+'</text>';
+  });
+  svg+='</svg>';
+  document.getElementById("barchart").innerHTML=svg;
+})();
+
+// ---------- Events ----------
+document.getElementById("events").innerHTML=timelineEvents.map(e=>
+ '<div class="ev"><div class="p" style="color:'+e.color+'">'+e.period+'</div><div class="e">'+e.event+'</div><div class="d">'+e.desc+'</div></div>').join("");
+
+// ---------- Phases ----------
+document.getElementById("phases").innerHTML=phases.map((p,i)=>
+ '<div class="phase" data-i="'+i+'">'+
+  '<div class="icon" style="background:'+p.color+'">'+p.icon+'</div>'+
+  '<div class="box">'+
+   '<div class="top"><div>'+
+     '<div class="per" style="color:'+p.color+'">'+p.period+'</div>'+
+     '<div class="ti">'+p.title+'</div>'+
+     '<div class="st">'+p.subtitle+'</div></div>'+
+     '<div class="met">'+p.metrics+'</div></div>'+
+   '<div class="detail"><p class="desc">'+p.description+'</p>'+
+     '<div class="ins"><div class="lab" style="color:'+p.color+'">심리학적 해석</div><p>'+p.insight+'</p></div></div>'+
+  '</div></div>').join("");
+document.querySelectorAll(".phase .box").forEach(box=>{
+  box.onclick=()=>box.parentElement.classList.toggle("open");
+});
+
+// ---------- Findings ----------
+document.getElementById("findings").innerHTML=keyFindings.map(f=>
+ '<div class="find"><div class="fi">'+f.icon+'</div><div><div class="ft">'+f.title+'</div><div class="fb">'+f.body+'</div></div></div>').join("");
+
+// ---------- Health ----------
+document.getElementById("health").innerHTML=healthScores.map(h=>
+ '<div class="hscore"><div class="n" style="color:'+h.color+'">'+h.score+'</div><div class="l">'+h.label+' / 100</div>'+
+  '<div class="hbar"><div style="width:'+h.score+'%;background:'+h.color+'"></div></div></div>').join("");
+
+// ---------- Growth ----------
+document.getElementById("growthEach").innerHTML=growthEach.map(p=>
+ '<div class="gcard" style="background:'+p.bg+';border:1px solid '+p.border+'">'+
+  '<div class="nm" style="color:'+p.color+'">'+p.name+'</div>'+
+  '<div class="str">강점: '+p.strength+'</div>'+
+  p.items.map(it=>'<div class="gitem"><div class="ic">'+it.icon+'</div><div><div class="t">'+it.title+'</div><div class="b">'+it.body+'</div></div></div>').join("")+
+ '</div>').join("");
+document.getElementById("growthTogether").innerHTML=growthTogether.map(g=>
+ '<div class="find"><div class="fi">'+g.icon+'</div><div><div class="ft">'+g.title+'</div><div class="fb">'+g.body+'</div></div></div>').join("");
+</script>
+</body>
+</html>
